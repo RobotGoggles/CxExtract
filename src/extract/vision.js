@@ -22,7 +22,11 @@ Critical — scan the ENTIRE image:
 Rules:
 - Find equipment SCHEDULE TABLES only. Ignore title blocks, legends, general notes, keyplans, drawing indexes, floor plans, and loose drawing annotations.
 - Skip non-equipment schedules such as air distribution / diffuser / grille schedules unless they list distinct tagged mechanical units.
-- Standard (non-transposed) schedules have one equipment tag per row in a TAG or DRAWING TAG column.
+Standard (non-transposed) schedule parsing (CRITICAL):
+- Equipment tags are in the first column (TAG NAME, TAG, DRAWING TAG, or MARK).
+- Emit ONE row per data row in the table — NOT one row per column header.
+- Use only the tag column value as equipment_name. NEVER use AREA SERVED, CFM, WEIGHT, MANUFACTURE, or other data columns.
+- TERMINAL AIR BOX SCHEDULE, VAV SCHEDULE, and similar row-based tables: extract every tag (e.g. TAB-01, TAB-03, VAV-1) from the tag column.
 
 Transposed schedule parsing (CRITICAL):
 - In transposed tables, equipment units are COLUMN headers OR tag values in TAG / DRAWING TAG rows.
@@ -48,6 +52,8 @@ Naming and typing:
   - "OUTSIDE AIR UNIT SCHEDULE" or tags starting with DOAS → Outside Air Unit
   - "SPLIT SYSTEM HEAT PUMP SCHEDULE" or tags starting with HP- or FC- → Split System Heat Pump
   - "RTU SCHEDULE" or tags starting with RTU → Rooftop Unit
+  - "TERMINAL AIR BOX SCHEDULE" or tags starting with TAB → Terminal Air Box
+  - "VAV SCHEDULE" or tags starting with VAV → VAV Box
 - Default discipline to "Mechanical" for HVAC equipment unless clearly otherwise.
 - Do not invent equipment that is not in a schedule table.
 - Leave fields blank only when truly missing.
@@ -57,6 +63,11 @@ Examples:
 WRONG (do not do this — these are attribute row labels, not units):
 [{"equipment_name":"MANUFACTURER","equipment_type":"Rooftop Unit","discipline":"Mechanical"},
  {"equipment_name":"SUPPLY FAN CFM","equipment_type":"Rooftop Unit","discipline":"Mechanical"}]
+
+CORRECT — standard TERMINAL AIR BOX SCHEDULE (one row per TAB in TAG NAME column):
+[{"equipment_name":"TAB-01","equipment_type":"Terminal Air Box","discipline":"Mechanical"},
+ {"equipment_name":"TAB-03","equipment_type":"Terminal Air Box","discipline":"Mechanical"},
+ {"equipment_name":"TAB-32","equipment_type":"Terminal Air Box","discipline":"Mechanical"}]
 
 CORRECT — transposed RTU SCHEDULE (columns RTU-1–RTU-5 only):
 [{"equipment_name":"RTU-1","equipment_type":"Rooftop Unit","discipline":"Mechanical"},
@@ -122,7 +133,8 @@ function buildUserText({ filename, passId }) {
     : "";
 
   const base =
-    "Extract equipment from every mechanical equipment schedule table visible. Include RTU, outside air/DOAS, and split system heat pump tables. " +
+    "Extract equipment from every mechanical equipment schedule table visible. Include RTU, outside air/DOAS, split system heat pump, terminal air box (TAB), and VAV tables. " +
+    "For row-based tables, return one row per unit from the TAG NAME / TAG column (e.g. TAB-01, TAB-03). " +
     "For transposed tables, return only real drawing tags (RTU-1, DOAS-2, HP-F4, FC-S1) — never attribute row labels. " +
     "For split system schedules, return BOTH FC indoor tags and HP outdoor tags from each column. " +
     "Do not invent tags beyond what is visible.";

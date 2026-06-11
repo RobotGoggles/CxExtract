@@ -26,6 +26,23 @@ export const FIELD_KEYS = {
   discipline: "discipline",
 };
 
+/** CxAlloy discipline names for review-table dropdown. */
+export const DISCIPLINE_OPTIONS = [
+  "Architectural",
+  "Controls",
+  "Electrical",
+  "Envelope",
+  "Fire Alarm",
+  "Fire Protection",
+  "Food Service",
+  "Fuel Distribution",
+  "Lighting",
+  "Mechanical",
+  "Plumbing",
+  "Security",
+  "Vertical Transportation",
+];
+
 export const HEADER_ALIASES = {
   equipment_name: [
     "equipment name",
@@ -47,6 +64,7 @@ export const SCHEDULE_TYPE_ABBREVS = {
   ahu: "Air Handling Unit",
   fcu: "Fan Coil Unit",
   vav: "VAV Box",
+  tab: "Terminal Air Box",
   ef: "Exhaust Fan",
   sf: "Supply Fan",
   mau: "Makeup Air Unit",

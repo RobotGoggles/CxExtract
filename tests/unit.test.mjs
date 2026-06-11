@@ -69,8 +69,12 @@ function testDuplicateEquipmentNameKeys() {
 function testScheduleRowSanitization() {
   assert.equal(isAttributeRowLabel("MANUFACTURER"), true);
   assert.equal(looksLikeEquipmentTag("RTU-1"), true);
+  assert.equal(looksLikeEquipmentTag("TAB-01"), true);
+  assert.equal(looksLikeEquipmentTag("TAB-32"), true);
   assert.equal(looksLikeEquipmentTag("MANUFACTURER"), false);
+  assert.equal(looksLikeEquipmentTag("TAG NAME"), false);
   assert.equal(inferEquipmentTypeFromTag("HP-A1", "Rooftop Unit"), "Split System Heat Pump");
+  assert.equal(inferEquipmentTypeFromTag("TAB-01", ""), "Terminal Air Box");
 
   const result = sanitizeExtractedRows([
     { equipment_name: "RTU-1", equipment_type: "Rooftop Unit", discipline: "Mechanical" },

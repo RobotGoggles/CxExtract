@@ -112,6 +112,33 @@
       </main>
     </div>
 
+    <div id="disciplineBulkModal" class="modal" hidden>
+      <div class="modal-backdrop" id="disciplineBulkModalBackdrop"></div>
+      <div
+        class="modal-sheet modal-sheet-confirm"
+        role="dialog"
+        aria-labelledby="disciplineBulkModalTitle"
+        aria-describedby="disciplineBulkModalMessage"
+        aria-modal="true"
+      >
+        <div class="modal-sheet-head">
+          <h2 id="disciplineBulkModalTitle">Update discipline</h2>
+          <button type="button" id="disciplineBulkModalClose" class="btn btn-icon" aria-label="Close">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+              <path d="M6 6l12 12M18 6 6 18" />
+            </svg>
+          </button>
+        </div>
+
+        <p id="disciplineBulkModalMessage" class="modal-copy"></p>
+
+        <div class="action-row action-row-modal action-row-confirm">
+          <button type="button" id="disciplineBulkModalCancel" class="btn btn-soft">This row only</button>
+          <button type="button" id="disciplineBulkModalConfirm" class="btn btn-fill">Update all</button>
+        </div>
+      </div>
+    </div>
+
     <div id="typeBulkModal" class="modal" hidden>
       <div class="modal-backdrop" id="typeBulkModalBackdrop"></div>
       <div

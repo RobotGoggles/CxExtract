@@ -1,4 +1,4 @@
-import { FIELD_KEYS } from "../config.js";
+import { DISCIPLINE_OPTIONS, FIELD_KEYS } from "../config.js";
 import { getDuplicateEquipmentNameKeys, normalizeEquipmentNameKey } from "../extract/vision.js";
 
 function createCellInput(value, { rowIndex, fieldKey, onInput, onFocus, onCommit, commitOnInternalBlur = false }) {
@@ -23,6 +23,41 @@ function createCellInput(value, { rowIndex, fieldKey, onInput, onFocus, onCommit
   return input;
 }
 
+function matchDisciplineOption(value) {
+  const trimmed = String(value ?? "").trim();
+  if (!trimmed) {
+    return "";
+  }
+  return DISCIPLINE_OPTIONS.find((option) => option.toLowerCase() === trimmed.toLowerCase()) ?? trimmed;
+}
+
+function createDisciplineSelect(value, { rowIndex, onChange, onFocus }) {
+  const select = document.createElement("select");
+  select.dataset.rowIndex = String(rowIndex);
+  select.dataset.fieldKey = FIELD_KEYS.discipline;
+  select.className = "cell-select";
+
+  const resolved = matchDisciplineOption(value);
+  if (resolved && !DISCIPLINE_OPTIONS.includes(resolved)) {
+    const customOption = document.createElement("option");
+    customOption.value = resolved;
+    customOption.textContent = resolved;
+    select.appendChild(customOption);
+  }
+
+  for (const optionValue of DISCIPLINE_OPTIONS) {
+    const option = document.createElement("option");
+    option.value = optionValue;
+    option.textContent = optionValue;
+    select.appendChild(option);
+  }
+
+  select.value = resolved || "Mechanical";
+  select.addEventListener("focus", () => onFocus?.());
+  select.addEventListener("change", () => onChange(select.value));
+  return select;
+}
+
 export function renderReviewTable({
   container,
   rows,
@@ -30,6 +65,8 @@ export function renderReviewTable({
   onCommit,
   onTypeEditStart,
   onTypeEditCommit,
+  onDisciplineEditStart,
+  onDisciplineChange,
   onDelete,
 }) {
   if (!container) return;
@@ -99,11 +136,13 @@ export function renderReviewTable({
 
     const disciplineTd = document.createElement("td");
     disciplineTd.appendChild(
-      createCellInput(row[FIELD_KEYS.discipline], {
+      createDisciplineSelect(row[FIELD_KEYS.discipline], {
         rowIndex: index,
-        fieldKey: FIELD_KEYS.discipline,
-        onInput: (value) => onChange(index, { [FIELD_KEYS.discipline]: value }, { live: true }),
-        onCommit,
+        onFocus: () => onDisciplineEditStart?.(index),
+        onChange: (value) => {
+          onChange(index, { [FIELD_KEYS.discipline]: value }, { live: true });
+          onDisciplineChange?.(index);
+        },
       })
     );
 

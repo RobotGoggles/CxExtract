@@ -13,7 +13,9 @@ const state = {
   documentsExpanded: false,
   pendingMapping: null,
   pendingTypeBulk: null,
+  pendingDisciplineBulk: null,
   typeEditStart: null,
+  disciplineEditStart: null,
   uploadInProgress: false,
 };
 
@@ -58,6 +60,12 @@ const el = {
   typeBulkModalCancel: document.getElementById("typeBulkModalCancel"),
   typeBulkModalConfirm: document.getElementById("typeBulkModalConfirm"),
   typeBulkModalMessage: document.getElementById("typeBulkModalMessage"),
+  disciplineBulkModal: document.getElementById("disciplineBulkModal"),
+  disciplineBulkModalBackdrop: document.getElementById("disciplineBulkModalBackdrop"),
+  disciplineBulkModalClose: document.getElementById("disciplineBulkModalClose"),
+  disciplineBulkModalCancel: document.getElementById("disciplineBulkModalCancel"),
+  disciplineBulkModalConfirm: document.getElementById("disciplineBulkModalConfirm"),
+  disciplineBulkModalMessage: document.getElementById("disciplineBulkModalMessage"),
 };
 
 bootstrap();
@@ -97,11 +105,19 @@ function bootstrap() {
   el.typeBulkModalCancel?.addEventListener("click", closeTypeBulkModal);
   el.typeBulkModalBackdrop?.addEventListener("click", closeTypeBulkModal);
   el.typeBulkModalConfirm?.addEventListener("click", applyTypeBulkUpdate);
+  el.disciplineBulkModalClose?.addEventListener("click", closeDisciplineBulkModal);
+  el.disciplineBulkModalCancel?.addEventListener("click", closeDisciplineBulkModal);
+  el.disciplineBulkModalBackdrop?.addEventListener("click", closeDisciplineBulkModal);
+  el.disciplineBulkModalConfirm?.addEventListener("click", applyDisciplineBulkUpdate);
   el.mappingForm?.addEventListener("submit", onMappingSubmit);
   el.documentsToggle?.addEventListener("click", toggleDocumentsPanel);
 
   document.addEventListener("keydown", (event) => {
     if (event.key !== "Escape") {
+      return;
+    }
+    if (el.disciplineBulkModal && !el.disciplineBulkModal.hidden) {
+      closeDisciplineBulkModal();
       return;
     }
     if (el.typeBulkModal && !el.typeBulkModal.hidden) {
@@ -173,6 +189,8 @@ function renderReviewSection() {
     onCommit: commitReviewEdits,
     onTypeEditStart: startTypeEdit,
     onTypeEditCommit: commitTypeEdit,
+    onDisciplineEditStart: startDisciplineEdit,
+    onDisciplineChange: commitDisciplineChange,
     onDelete: deleteRow,
   });
 }
@@ -555,7 +573,7 @@ function closeTypeBulkModal() {
     return;
   }
   el.typeBulkModal.hidden = true;
-  if (el.confirmModal?.hidden !== false && el.modal?.hidden !== false) {
+  if (!isAnyModalOpen()) {
     document.body.classList.remove("modal-open");
   }
   renderReviewSection();
@@ -578,12 +596,111 @@ function applyTypeBulkUpdate() {
   state.pendingTypeBulk = null;
   if (el.typeBulkModal) {
     el.typeBulkModal.hidden = true;
-    if (el.confirmModal?.hidden !== false && el.modal?.hidden !== false) {
+    if (!isAnyModalOpen()) {
       document.body.classList.remove("modal-open");
     }
   }
   persistDraft();
   renderReviewSection();
+}
+
+function startDisciplineEdit(index) {
+  state.disciplineEditStart = {
+    index,
+    previousDiscipline: state.rows[index]?.discipline?.trim() ?? "",
+  };
+}
+
+function commitDisciplineChange(index) {
+  persistDraft();
+
+  const editStart = state.disciplineEditStart;
+  state.disciplineEditStart = null;
+
+  if (!editStart || editStart.index !== index) {
+    return;
+  }
+
+  const previousDiscipline = editStart.previousDiscipline;
+  const newDiscipline = state.rows[index]?.discipline?.trim() ?? "";
+  const equipmentType = state.rows[index]?.equipment_type?.trim() ?? "";
+
+  if (!equipmentType || !previousDiscipline || previousDiscipline === newDiscipline) {
+    return;
+  }
+
+  const otherCount = state.rows.filter(
+    (row, rowIndex) =>
+      rowIndex !== index && normalizeTypeKey(row.equipment_type) === normalizeTypeKey(equipmentType)
+  ).length;
+
+  if (!otherCount) {
+    return;
+  }
+
+  state.pendingDisciplineBulk = { equipmentType, newDiscipline };
+  openDisciplineBulkModal(otherCount);
+}
+
+function openDisciplineBulkModal(otherCount) {
+  if (!el.disciplineBulkModal) {
+    return;
+  }
+
+  const { equipmentType, newDiscipline } = state.pendingDisciplineBulk ?? {};
+  if (el.disciplineBulkModalMessage) {
+    el.disciplineBulkModalMessage.textContent = `${otherCount} other asset${otherCount === 1 ? "" : "s"} with equipment type "${equipmentType}". Update their discipline to "${newDiscipline}" as well?`;
+  }
+
+  el.disciplineBulkModal.hidden = false;
+  document.body.classList.add("modal-open");
+  el.disciplineBulkModalConfirm?.focus();
+}
+
+function closeDisciplineBulkModal() {
+  state.pendingDisciplineBulk = null;
+  if (!el.disciplineBulkModal) {
+    return;
+  }
+  el.disciplineBulkModal.hidden = true;
+  if (!isAnyModalOpen()) {
+    document.body.classList.remove("modal-open");
+  }
+  renderReviewSection();
+}
+
+function applyDisciplineBulkUpdate() {
+  const pending = state.pendingDisciplineBulk;
+  if (!pending) {
+    closeDisciplineBulkModal();
+    return;
+  }
+
+  const equipmentTypeKey = normalizeTypeKey(pending.equipmentType);
+  for (const row of state.rows) {
+    if (normalizeTypeKey(row.equipment_type) === equipmentTypeKey) {
+      row.discipline = pending.newDiscipline;
+    }
+  }
+
+  state.pendingDisciplineBulk = null;
+  if (el.disciplineBulkModal) {
+    el.disciplineBulkModal.hidden = true;
+    if (!isAnyModalOpen()) {
+      document.body.classList.remove("modal-open");
+    }
+  }
+  persistDraft();
+  renderReviewSection();
+}
+
+function isAnyModalOpen() {
+  return (
+    el.modal?.hidden === false ||
+    el.confirmModal?.hidden === false ||
+    el.typeBulkModal?.hidden === false ||
+    el.disciplineBulkModal?.hidden === false
+  );
 }
 
 function deleteRow(index) {
@@ -597,7 +714,7 @@ function addManualRow() {
     id: crypto.randomUUID(),
     equipment_name: "",
     equipment_type: "",
-    discipline: "",
+    discipline: "Mechanical",
     source: "Manual",
     method: "manual",
   });
@@ -647,7 +764,7 @@ function closeClearConfirm() {
     return;
   }
   el.confirmModal.hidden = true;
-  if (el.typeBulkModal?.hidden !== false && el.modal?.hidden !== false) {
+  if (!isAnyModalOpen()) {
     document.body.classList.remove("modal-open");
   }
 }

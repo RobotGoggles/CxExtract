@@ -1,6 +1,8 @@
 const ATTRIBUTE_ROW_LABELS = new Set([
   "drawing tag",
   "tag",
+  "tag name",
+  "area served",
   "equip tag",
   "unit tag",
   "mark",
@@ -51,6 +53,7 @@ const TAG_PREFIX_RULES = [
   { pattern: /^AHU[-\s_]?\d/i, type: "Air Handling Unit" },
   { pattern: /^FCU[-\s_]?\d/i, type: "Fan Coil Unit" },
   { pattern: /^VAV[-\s_]?\d/i, type: "VAV Box" },
+  { pattern: /^TAB[-\s_]?\d/i, type: "Terminal Air Box" },
   { pattern: /^EF[-\s_]?\d/i, type: "Exhaust Fan" },
   { pattern: /^SF[-\s_]?\d/i, type: "Supply Fan" },
   { pattern: /^MAU[-\s_]?\d/i, type: "Makeup Air Unit" },
@@ -59,7 +62,7 @@ const TAG_PREFIX_RULES = [
 
 const GENERIC_TAG_PATTERN = /^[A-Z]{2,6}[-\s_]?[A-Z]?[-\s_]?\d+[A-Z]?$/i;
 
-const NUMERIC_FAMILY_PATTERN = /^(RTU|DOAS|OAU|AHU|FCU|VAV|EF|SF|MAU)-?(\d+)$/i;
+const NUMERIC_FAMILY_PATTERN = /^(RTU|DOAS|OAU|AHU|FCU|VAV|TAB|EF|SF|MAU)-?(\d+)$/i;
 
 function normalizeLabel(name) {
   return String(name ?? "")

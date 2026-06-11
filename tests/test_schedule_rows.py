@@ -19,6 +19,10 @@ assert.equal(isAttributeRowLabel("SUPPLY FAN CFM"), true);
 assert.equal(isAttributeRowLabel("RTU-1"), false);
 
 assert.equal(looksLikeEquipmentTag("RTU-1"), true);
+assert.equal(looksLikeEquipmentTag("TAB-01"), true);
+assert.equal(looksLikeEquipmentTag("TAB-32"), true);
+assert.equal(looksLikeEquipmentTag("TAG NAME"), false);
+assert.equal(inferEquipmentTypeFromTag("TAB-01", ""), "Terminal Air Box");
 assert.equal(looksLikeEquipmentTag("DOAS-2"), true);
 assert.equal(looksLikeEquipmentTag("HP-A3"), true);
 assert.equal(looksLikeEquipmentTag("HP-S4"), true);
