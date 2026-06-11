@@ -1,0 +1,215 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="color-scheme" content="dark" />
+    <title>CxExtract</title>
+    <link rel="stylesheet" href="./styles.css" />
+  </head>
+  <body>
+    <div class="app">
+      <header class="app-bar">
+        <div class="app-bar-start">
+          <span class="app-mark" aria-hidden="true"></span>
+          <div>
+            <h1 class="app-title">CxExtract</h1>
+            <p class="app-subtitle">CxAlloy asset export</p>
+          </div>
+        </div>
+
+        <div class="app-bar-stats" aria-live="polite">
+          <div class="metric">
+            <span class="metric-value" id="summaryCount">0</span>
+            <span class="metric-label">assets</span>
+          </div>
+        </div>
+
+        <button type="button" id="openAiPill" class="openai-pill is-disconnected" title="OpenAI not connected">
+          <span class="openai-pill-light light-red" aria-hidden="true"></span>
+          <span class="openai-pill-label">OpenAI</span>
+        </button>
+      </header>
+
+      <main class="main">
+        <section class="card" id="stepUpload">
+          <div class="card-head">
+            <div>
+              <h2 class="card-title">Upload schedules</h2>
+              <p class="card-desc">PDF, images, CSV, or XLSX. Spreadsheets skip OpenAI.</p>
+            </div>
+          </div>
+
+          <div id="visionGate" class="banner banner-warn">
+            Connect OpenAI before uploading PDFs or images.
+          </div>
+
+          <form class="upload-form" onsubmit="return false">
+            <label id="uploadZone" class="dropzone">
+              <input id="fileInput" type="file" multiple accept=".pdf,.png,.jpg,.jpeg,.webp,.gif,.csv,.xlsx,.xls" />
+              <span class="dropzone-ring" aria-hidden="true">
+                <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M12 3v12" />
+                  <path d="m7 8 5-5 5 5" />
+                  <path d="M5 21h14" />
+                </svg>
+              </span>
+              <span class="dropzone-title">Drop files here</span>
+              <span class="dropzone-hint">or click to browse · vision for drawings</span>
+            </label>
+
+            <div class="action-row">
+              <button type="button" id="uploadButton" class="btn btn-fill">Extract equipment</button>
+              <button type="button" id="clearAllButton" class="btn btn-text">Start over</button>
+            </div>
+            <p id="uploadProgress" class="status-line">Ready</p>
+          </form>
+
+          <div id="mappingPanel" class="inset-panel" hidden>
+            <h3 class="inset-title">Map columns</h3>
+            <form id="mappingForm">
+              <div id="mappingHeaders" class="mapping-fields"></div>
+              <button type="submit" class="btn btn-fill">Import rows</button>
+            </form>
+          </div>
+
+          <div id="documentsSection" class="documents-panel" hidden>
+            <button
+              type="button"
+              id="documentsToggle"
+              class="documents-toggle"
+              aria-expanded="false"
+              aria-controls="documentsBody"
+            >
+              <span class="metric">
+                <span class="metric-value" id="documentsCount">0</span>
+                <span class="metric-label">files</span>
+              </span>
+              <svg class="documents-chevron" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
+                <path d="M6 9l6 6 6-6" />
+              </svg>
+            </button>
+            <div id="documentsBody" class="documents-body" hidden>
+              <div id="documentsList"></div>
+            </div>
+          </div>
+        </section>
+
+        <section class="card" id="stepReview">
+          <div class="card-head card-head-split">
+            <div>
+              <h2 class="card-title">Review &amp; export</h2>
+              <p class="card-desc">Edit rows and download for CxAlloy.</p>
+            </div>
+            <div class="action-row action-row-tight">
+              <button type="button" id="addRowButton" class="btn btn-soft">Add row</button>
+              <button type="button" id="exportXlsxButton" class="btn btn-fill">Download XLSX</button>
+              <button type="button" id="exportCsvButton" class="btn btn-soft">CSV</button>
+            </div>
+          </div>
+          <div id="reviewTable" class="table-surface"></div>
+        </section>
+      </main>
+    </div>
+
+    <div id="typeBulkModal" class="modal" hidden>
+      <div class="modal-backdrop" id="typeBulkModalBackdrop"></div>
+      <div
+        class="modal-sheet modal-sheet-confirm"
+        role="dialog"
+        aria-labelledby="typeBulkModalTitle"
+        aria-describedby="typeBulkModalMessage"
+        aria-modal="true"
+      >
+        <div class="modal-sheet-head">
+          <h2 id="typeBulkModalTitle">Update equipment type</h2>
+          <button type="button" id="typeBulkModalClose" class="btn btn-icon" aria-label="Close">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+              <path d="M6 6l12 12M18 6 6 18" />
+            </svg>
+          </button>
+        </div>
+
+        <p id="typeBulkModalMessage" class="modal-copy"></p>
+
+        <div class="action-row action-row-modal action-row-confirm">
+          <button type="button" id="typeBulkModalCancel" class="btn btn-soft">This row only</button>
+          <button type="button" id="typeBulkModalConfirm" class="btn btn-fill">Update all</button>
+        </div>
+      </div>
+    </div>
+
+    <div id="confirmModal" class="modal" hidden>
+      <div class="modal-backdrop" id="confirmModalBackdrop"></div>
+      <div
+        class="modal-sheet modal-sheet-confirm"
+        role="alertdialog"
+        aria-labelledby="confirmModalTitle"
+        aria-describedby="confirmModalMessage"
+        aria-modal="true"
+      >
+        <div class="modal-sheet-head">
+          <h2 id="confirmModalTitle">Start over?</h2>
+          <button type="button" id="confirmModalClose" class="btn btn-icon" aria-label="Close">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+              <path d="M6 6l12 12M18 6 6 18" />
+            </svg>
+          </button>
+        </div>
+
+        <p id="confirmModalMessage" class="modal-copy">
+          This will remove all uploaded files and assets from the review table. This cannot be undone.
+        </p>
+
+        <div class="action-row action-row-modal action-row-confirm">
+          <button type="button" id="confirmModalCancel" class="btn btn-soft">Cancel</button>
+          <button type="button" id="confirmModalConfirm" class="btn btn-danger">Start over</button>
+        </div>
+      </div>
+    </div>
+
+    <div id="settingsModal" class="modal" hidden>
+      <div class="modal-backdrop" id="settingsModalBackdrop"></div>
+      <div class="modal-sheet" role="dialog" aria-labelledby="settingsModalTitle" aria-modal="true">
+        <div class="modal-sheet-head">
+          <h2 id="settingsModalTitle">OpenAI</h2>
+          <button type="button" id="settingsModalClose" class="btn btn-icon" aria-label="Close">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+              <path d="M6 6l12 12M18 6 6 18" />
+            </svg>
+          </button>
+        </div>
+
+        <p class="modal-copy">Required for PDF and image extraction. Stored locally in your browser.</p>
+        <p id="settingsModalStatus" class="modal-banner status-waiting">Enter your API key to get started.</p>
+
+        <div class="field-stack">
+          <label class="field">
+            <span class="field-label">API key</span>
+            <input id="apiKey" type="password" autocomplete="off" spellcheck="false" placeholder="sk-..." />
+          </label>
+          <label class="field">
+            <span class="field-label">Model</span>
+            <select id="model"></select>
+          </label>
+        </div>
+
+        <div class="action-row action-row-modal">
+          <button type="button" id="testSettings" class="btn btn-fill">Test connection</button>
+          <button type="button" id="saveSettings" class="btn btn-soft">Save</button>
+          <button type="button" id="clearSettings" class="btn btn-text">Clear</button>
+        </div>
+      </div>
+    </div>
+
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+    <script>
+      if (window.pdfjsLib) {
+        window.pdfjsLib.GlobalWorkerOptions.workerSrc =
+          "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js";
+      }
+    </script>
+    <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+    <script type="module" src="./src/app.js"></script>
+  </body>
+</html>
